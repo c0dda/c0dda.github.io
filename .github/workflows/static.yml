@@ -50,6 +50,7 @@ jobs:
               assert html.count(before) == 1, before
               html = html.replace(before, after)
           tags = [
+              "<meta name=\"google-site-verification\" content=\"ZwPvvFi2IM1VgJAL-S8kZM605fvAmJMWofhCE8KZd8o\" />",
               f'<link rel="canonical" href="{url}">',
               '<meta property="og:type" content="website">',
               '<meta property="og:site_name" content="DamirDevStudio">',
