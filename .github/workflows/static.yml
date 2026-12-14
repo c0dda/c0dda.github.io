@@ -25,6 +25,30 @@ jobs:
           unzip -q DamirDevStudio-GitHub-Pages.zip -d public
           test -s public/index.html
           test -s public/about-site/index.html
+      - name: Normalize public case URLs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('public')
+          routes = {"arman":"cafe-qr-menu","donum":"kids-center","kino":"acting-school","liga":"event-programs","lkaramel":"studio-booking","lola":"flower-shop","mellow":"coffee-shop","moloko":"photo-studio","morozov":"barber-portfolio","noir":"bar-website","tengri":"print-calculator"}
+          for old, new in routes.items():
+              before = root / 'works' / old
+              after = root / 'works' / new
+              assert (before / 'index.html').is_file() and not after.exists(), old
+              before.rename(after)
+          for page in root.rglob('*'):
+              if page.suffix not in {'.html', '.js', '.css', '.xml'}:
+                  continue
+              text = page.read_text(encoding='utf-8')
+              clean = text
+              for old, new in routes.items():
+                  clean = clean.replace('/works/' + old + '/', '/works/' + new + '/')
+              if clean != text:
+                  page.write_text(clean, encoding='utf-8')
+          home = (root / 'index.html').read_text(encoding='utf-8')
+          assert all('/works/' + new + '/' in home for new in routes.values())
+          assert all(not (root / 'works' / old).exists() for old in routes)
+          PY
       - name: Prepare homepage for search
         run: |
           python3 - <<'PY'
