@@ -25,6 +25,47 @@ jobs:
           unzip -q DamirDevStudio-GitHub-Pages.zip -d public
           test -s public/index.html
           test -s public/about-site/index.html
+      - name: Prepare homepage for search
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html import escape
+          import json
+          root = Path('public')
+          home = root / 'index.html'
+          url = 'https://c0dda.github.io/'
+          title = 'Разработка сайтов и Telegram-ботов в Алматы | DamirDevStudio'
+          desc = 'Дамир Мусаев, разработчик из Алматы. Делаю сайты, QR-меню, Telegram-ботов и автоматизацию для бизнеса. На сайте можно попробовать рабочие демо.'
+          cover = url + 'media/work/case-03@2x.webp'
+          changes = [
+              ('<meta name="robots" content="noindex,nofollow">', '<meta name="robots" content="index,follow,max-image-preview:large">'),
+              ('<title>DamirDevStudio · Сайты, боты, автоматизация</title>', f'<title>{escape(title)}</title>'),
+              ('<meta name="description" content="Дамир Мусаев. Сайты, Telegram-боты и автоматизация для бизнеса. Алматы, Казахстан.">', f'<meta name="description" content="{escape(desc, quote=True)}">'),
+              ('<meta property="og:title" content="DamirDevStudio · Сайты, боты, автоматизация">', f'<meta property="og:title" content="{escape(title, quote=True)}">'),
+              ('<meta property="og:description" content="Рабочие интерфейсы на живых примерах. Сайты, боты и автоматизация из Алматы.">', f'<meta property="og:description" content="{escape(desc, quote=True)}">'),
+              ('Делаю сайты, ботов и сервисы автоматизации под задачи бизнеса. Ниже покажу, как это работает на примерах.', 'Я разработчик из Алматы. Делаю сайты, Telegram-ботов и автоматизирую рутину бизнеса. Ниже можно попробовать всё на примерах.'),
+          ]
+          html = home.read_text(encoding='utf-8')
+          for before, after in changes:
+              assert html.count(before) == 1, before
+              html = html.replace(before, after)
+          tags = [
+              f'<link rel="canonical" href="{url}">',
+              '<meta property="og:type" content="website">',
+              '<meta property="og:site_name" content="DamirDevStudio">',
+              f'<meta property="og:url" content="{url}">',
+              f'<meta property="og:image" content="{cover}">',
+              '<meta name="twitter:card" content="summary_large_image">',
+              '<script type="application/ld+json">' + json.dumps({'@context':'https://schema.org','@type':'WebSite','name':'DamirDevStudio','url':url}) + '</script>',
+          ]
+          assert html.count('</head>') == 1
+          assert (root / 'media/work/case-03@2x.webp').is_file()
+          home.write_text(html.replace('</head>', '\n'.join(tags) + '\n</head>'), encoding='utf-8')
+          pages = [page for page in root.rglob('*.html') if page != home]
+          assert len(pages) == 12 and all('content="noindex,nofollow"' in page.read_text(encoding='utf-8') for page in pages)
+          (root / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {url}sitemap.xml\n', encoding='utf-8')
+          (root / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{url}</loc></url></urlset>\n', encoding='utf-8')
+          PY
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: public
