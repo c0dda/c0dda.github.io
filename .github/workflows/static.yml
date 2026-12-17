@@ -91,6 +91,10 @@ jobs:
           (root / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {url}sitemap.xml\n', encoding='utf-8')
           (root / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{url}</loc></url></urlset>\n', encoding='utf-8')
           PY
+      - name: Build English portfolio
+        run: |
+          unzip -q DamirDevStudio-EN-update.zip tools/build-english.py tools/portfolio-en.json -d "$RUNNER_TEMP/dds-i18n"
+          python3 "$RUNNER_TEMP/dds-i18n/tools/build-english.py" public
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: public
